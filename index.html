@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>كار كير | CarCare - إدارة ومتابعة صيانة السيارات</title>
+
+  <!-- عداد الإحصائيات الخاص (GoatCounter): استبدل YOUR_CODE بمعرّفك بعد إنشاء الحساب -->
+  <script data-goatcounter="https://YOUR_CODE.goatcounter.com/count"
+          async src="//gc.zgo.at/count.js"></script>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Cairo -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* إخفاء شريط التمرير مع إبقاء التمرير فعالاً */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* تنسيقات الطباعة لتقرير PDF */
+    @media print {
+      body * { visibility: hidden; }
+      #print-area, #print-area * { visibility: visible; }
+      #print-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: white !important;
+        padding: 20px;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- الشريط العلوي -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md no-print">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="bg-amber-500 text-slate-900 p-2 rounded-xl shadow">
+          <i data-lucide="car-front" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h1 class="text-lg font-extrabold leading-tight tracking-wide">كار كير <span class="text-amber-400 text-xs font-semibold">CarCare</span></h1>
+          <p class="text-[11px] text-slate-400">متابعة الصيانة والزيوت والوثائق</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="openBackupModal()" title="النسخ الاحتياطي والاستعادة" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition flex items-center gap-1.5 text-xs">
+          <i data-lucide="database-backup" class="w-4 h-4 text-amber-400"></i>
+          <span class="hidden sm:inline">النسخ الاحتياطي</span>
+        </button>
+        <button onclick="openCarModal()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-3.5 py-2 rounded-lg text-xs sm:text-sm flex items-center gap-1.5 shadow transition">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>إضافة سيارة</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- المحتوى الرئيسي -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 space-y-6 no-print">
+
+    <!-- بطاقات الإحصائيات السريعة -->
+    <section id="stats-bar" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80">
+        <div class="flex items-center justify-between text-slate-500 text-xs mb-1">
+          <span>عدد السيارات</span>
+          <i data-lucide="car" class="w-4 h-4 text-blue-600"></i>
+        </div>
+        <div id="stat-cars" class="text-2xl font-extrabold text-slate-800">0</div>
+      </div>
+
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80">
+        <div class="flex items-center justify-between text-slate-500 text-xs mb-1">
+          <span>تنبيهات قريبة</span>
+          <i data-lucide="bell-ring" class="w-4 h-4 text-amber-500"></i>
+        </div>
+        <div id="stat-alerts" class="text-2xl font-extrabold text-amber-600">0</div>
+      </div>
+
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80">
+        <div class="flex items-center justify-between text-slate-500 text-xs mb-1">
+          <span>عمليات الصيانة</span>
+          <i data-lucide="wrench" class="w-4 h-4 text-emerald-600"></i>
+        </div>
+        <div id="stat-records" class="text-2xl font-extrabold text-slate-800">0</div>
+      </div>
+
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80">
+        <div class="flex items-center justify-between text-slate-500 text-xs mb-1">
+          <span>إجمالي المصاريف</span>
+          <i data-lucide="wallet" class="w-4 h-4 text-purple-600"></i>
+        </div>
+        <div id="stat-cost" class="text-xl sm:text-2xl font-extrabold text-slate-800">0 <span class="text-xs font-normal text-slate-500">ر.س</span></div>
+      </div>
+    </section>
+
+    <!-- شريط اختيار السيارة -->
+    <section>
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-sm font-bold text-slate-700 flex items-center gap-1.5">
+          <i data-lucide="layers" class="w-4 h-4 text-slate-500"></i>
+          سياراتي المسجلة
+        </h2>
+      </div>
+      <div id="cars-tabs" class="flex gap-3 overflow-x-auto no-scrollbar pb-1">
+        <!-- يتم تعبئتها برمجياً -->
+      </div>
+    </section>
+
+    <!-- شاشة الترحيب عند عدم وجود سيارات -->
+    <section id="empty-state" class="hidden bg-white rounded-3xl p-8 sm:p-12 text-center border border-dashed border-slate-300 shadow-sm">
+      <div class="w-16 h-16 bg-amber-100 text-amber-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+        <i data-lucide="car-front" class="w-8 h-8"></i>
+      </div>
+      <h3 class="text-lg font-extrabold text-slate-800 mb-2">لا توجد سيارات مضافة بعد</h3>
+      <p class="text-sm text-slate-500 max-w-md mx-auto mb-6">
+        أضف سيارتك الأولى الآن عبر رقم الهيكل (VIN) أو تصوير بطاقة الباب، وابدأ بمتابعة مواعيد الزيوت والفلاتر وسجل الصيانات.
+      </p>
+      <button onclick="openCarModal()" class="bg-slate-900 hover:bg-slate-800 text-white font-bold px-6 py-3 rounded-xl text-sm inline-flex items-center gap-2 shadow">
+        <i data-lucide="plus-circle" class="w-4 h-4 text-amber-400"></i>
+        إضافة سيارتي الأولى
+      </button>
+    </section>
+
+    <!-- تفاصيل السيارة المختارة -->
+    <section id="car-dashboard" class="hidden space-y-6">
+
+      <!-- بطاقة معلومات السيارة والعداد -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+          <div class="flex items-start gap-4">
+            <div id="car-avatar" class="w-14 h-14 rounded-2xl bg-slate-900 text-amber-400 flex items-center justify-center shrink-0 font-extrabold text-xl shadow-inner">
+              <i data-lucide="car" class="w-7 h-7"></i>
+            </div>
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 id="car-title" class="text-xl font-extrabold text-slate-900">—</h2>
+                <span id="car-plate" class="bg-slate-100 text-slate-700 text-xs font-bold px-2.5 py-0.5 rounded-md border border-slate-200">—</span>
+              </div>
+              <p id="car-subtitle" class="text-xs text-slate-500 mt-1">—</p>
+              <div class="flex flex-wrap items-center gap-3 mt-2 text-xs text-slate-600">
+                <span id="car-vin-display" class="font-mono bg-slate-50 px-2 py-0.5 rounded border border-slate-200 hidden">VIN: —</span>
+                <span id="car-tire-display" class="bg-blue-50 text-blue-700 px-2 py-0.5 rounded font-semibold hidden">الإطارات: —</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- العداد الحالي + أزرار التحكم -->
+          <div class="flex flex-wrap items-center gap-2 sm:justify-end">
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl px-4 py-2 flex items-center gap-3">
+              <div>
+                <span class="block text-[10px] text-slate-500 font-semibold">قراءة العداد الحالية</span>
+                <span id="car-odometer" class="text-lg font-extrabold text-slate-900 font-mono">0</span>
+                <span class="text-xs text-slate-500">كم</span>
+              </div>
+              <button onclick="openOdometerModal()" class="bg-white hover:bg-amber-50 text-amber-600 border border-amber-200 p-2 rounded-xl transition" title="تحديث العداد">
+                <i data-lucide="gauge" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <button onclick="printCarReport()" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition" title="طباعة تقرير السيارة (PDF)">
+              <i data-lucide="printer" class="w-4 h-4"></i>
+            </button>
+            <button id="btn-view-door-sticker" onclick="viewDoorSticker()" class="hidden p-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 transition" title="عرض صورة بطاقة الباب">
+              <i data-lucide="image" class="w-4 h-4"></i>
+            </button>
+            <button onclick="editCurrentCar()" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition" title="تعديل بيانات السيارة">
+              <i data-lucide="edit-3" class="w-4 h-4"></i>
+            </button>
+            <button onclick="deleteCurrentCar()" class="p-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 transition" title="حذف السيارة">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- الوثائق الحكومية والتأمين -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 text-xs">
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/70 flex items-center justify-between">
+            <span class="text-slate-500 flex items-center gap-1.5"><i data-lucide="file-badge" class="w-4 h-4 text-slate-400"></i> انتهاء الاستمارة</span>
+            <span id="doc-reg" class="font-bold text-slate-700">غير محدد</span>
+          </div>
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/70 flex items-center justify-between">
+            <span class="text-slate-500 flex items-center gap-1.5"><i data-lucide="shield-check" class="w-4 h-4 text-slate-400"></i> انتهاء التأمين</span>
+            <span id="doc-ins" class="font-bold text-slate-700">غير محدد</span>
+          </div>
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/70 flex items-center justify-between">
+            <span class="text-slate-500 flex items-center gap-1.5"><i data-lucide="clipboard-check" class="w-4 h-4 text-slate-400"></i> الفحص الدوري</span>
+            <span id="doc-insp" class="font-bold text-slate-700">غير محدد</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- مؤشرات الاستهلاك والزيوت -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <i data-lucide="droplets" class="w-5 h-5 text-amber-500"></i>
+              متابعة الزيوت والقطع الاستهلاكية
+            </h3>
+            <p class="text-xs text-slate-500">تُحدّث المؤشرات تلقائياً عند تسجيل صيانة أو تحديث عداد السيارة</p>
+          </div>
+          <button onclick="openConsumableModal()" class="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 px-3 py-2 rounded-xl flex items-center gap-1 transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            بند جديد
+          </button>
+        </div>
+
+        <div id="consumables-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          <!-- يتم تعبئتها برمجياً -->
+        </div>
+      </div>
+
+      <!-- سجل الصيانات -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <i data-lucide="wrench" class="w-5 h-5 text-emerald-600"></i>
+              سجل الصيانات والإصلاحات
+            </h3>
+            <p class="text-xs text-slate-500">توثيق كامل بالتكلفة والورشة والتاريخ والفواتير</p>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <select id="filter-category" onchange="renderMaintenanceList()" class="bg-slate-50 border border-slate-200 text-slate-700 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-amber-500">
+              <option value="all">جميع التصنيفات</option>
+              <option value="زيوت وفلاتر">زيوت وفلاتر</option>
+              <option value="إطارات وميزان">إطارات وميزان</option>
+              <option value="فرامل">فرامل</option>
+              <option value="بطارية وكهرباء">بطارية وكهرباء</option>
+              <option value="تكييف">تكييف</option>
+              <option value="ميكانيكا وعفشة">ميكانيكا وعفشة</option>
+              <option value="تجهيزات وإضافات">تجهيزات وإضافات</option>
+              <option value="أخرى">أخرى</option>
+            </select>
+
+            <button onclick="openMaintenanceModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5 shadow-sm transition">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>صيانة جديدة</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="maintenance-list" class="space-y-3">
+          <!-- يتم تعبئتها برمجياً -->
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- منطقة الطباعة المخفية -->
+  <div id="print-area" class="hidden"></div>
+
+  <!-- ================= النوافذ المنبثقة (Modals) ================= -->
+
+  <!-- 1. نافذة إضافة / تعديل سيارة -->
+  <div id="modal-car" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl my-8 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+        <h3 id="modal-car-title" class="text-lg font-extrabold text-slate-900">إضافة سيارة جديدة</h3>
+        <button onclick="closeModal('modal-car')" class="text-slate-400 hover:text-slate-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <form id="form-car" onsubmit="saveCar(event)" class="space-y-4 text-sm">
+        <input type="hidden" id="car-id" />
+
+        <!-- قسم رقم الهيكل (VIN) -->
+        <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-2.5">
+          <label class="block text-xs font-bold text-slate-700">رقم الهيكل (VIN) - اختياري لجلب المواصفات تلقائياً</label>
+          <div class="flex gap-2">
+            <input type="text" id="car-vin" maxlength="17" placeholder="أدخل 17 خانة (مثال: JTEBU5JR...)" class="flex-1 bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono uppercase focus:outline-none focus:border-amber-500" />
+            <button type="button" onclick="decodeVIN()" id="btn-decode-vin" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl shrink-0 transition flex items-center gap-1">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i>
+              <span>جلب البيانات</span>
+            </button>
+          </div>
+          <p id="vin-status" class="text-[11px] text-slate-500 hidden"></p>
+        </div>
+
+        <!-- بطاقة مواصفات الباب -->
+        <div class="bg-blue-50/60 p-3.5 rounded-2xl border border-blue-200/80 space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold text-blue-950 flex items-center gap-1.5">
+              <i data-lucide="camera" class="w-4 h-4 text-blue-600"></i>
+              صورة بطاقة الباب (تُحفظ للرجوع السريع)
+            </label>
+            <input type="file" id="car-door-photo" accept="image/*" capture="environment" onchange="handleImageUpload(this, 'car-door-preview')" class="text-[11px] text-slate-600 max-w-[180px]" />
+          </div>
+          <img id="car-door-preview" class="hidden w-full h-28 object-cover rounded-xl border border-blue-200 mt-2" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">الاسم التعريفي للسيارة *</label>
+            <input type="text" id="car-nickname" required placeholder="مثال: الشاص، سيارة العائلة" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">الشركة المصنعة *</label>
+            <input type="text" id="car-make" required placeholder="مثال: تويوتا، فورد" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">الموديل / الطراز *</label>
+            <input type="text" id="car-model" required placeholder="مثال: لاندكروزر، كامري" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">سنة الصنع *</label>
+            <input type="number" id="car-year" required min="1970" max="2030" placeholder="2020" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">رقم اللوحة</label>
+            <input type="text" id="car-plate-input" placeholder="أ ب ج 1234" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">قراءة العداد الحالية (كم) *</label>
+            <input type="number" id="car-odo-input" required min="0" placeholder="125000" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:border-amber-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">مقاس الإطارات وضغط الهواء</label>
+            <input type="text" id="car-tire-spec" placeholder="مثال: 265/70R16 - 35 PSI" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">لزوجة زيت المحرك الموصى بها</label>
+            <input type="text" id="car-oil-spec" placeholder="مثال: 5W-30 تخليقي بالكامل" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-500" />
+          </div>
+        </div>
+
+        <!-- تواريخ الوثائق -->
+        <div class="pt-2 border-t border-slate-100">
+          <p class="text-xs font-bold text-slate-700 mb-2">تواريخ انتهاء الوثائق (للتنبيه المبكر)</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-[11px] text-slate-500 mb-1">انتهاء الاستمارة</label>
+              <input type="date" id="car-reg-date" class="w-full border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-500 mb-1">انتهاء التأمين</label>
+              <input type="date" id="car-ins-date" class="w-full border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-500 mb-1">الفحص الدوري</label>
+              <input type="date" id="car-insp-date" class="w-full border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs" />
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-car')" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">إلغاء</button>
+          <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-5 py-2 rounded-xl text-xs font-extrabold shadow">حفظ السيارة</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. نافذة تسجيل صيانة جديدة -->
+  <div id="modal-maintenance" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl my-8 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+        <h3 class="text-lg font-extrabold text-slate-900">تسجيل صيانة جديدة</h3>
+        <button onclick="closeModal('modal-maintenance')" class="text-slate-400 hover:text-slate-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <form id="form-maintenance" onsubmit="saveMaintenance(event)" class="space-y-4 text-sm">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">تصنيف الصيانة *</label>
+            <select id="mnt-category" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white focus:outline-none focus:border-emerald-500">
+              <option value="زيوت وفلاتر">زيوت وفلاتر</option>
+              <option value="إطارات وميزان">إطارات وميزان</option>
+              <option value="فرامل">فرامل</option>
+              <option value="بطارية وكهرباء">بطارية وكهرباء</option>
+              <option value="تكييف">تكييف</option>
+              <option value="ميكانيكا وعفشة">ميكانيكا وعفشة</option>
+              <option value="تجهيزات وإضافات">تجهيزات وإضافات</option>
+              <option value="أخرى">أخرى</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">عنوان الصيانة *</label>
+            <input type="text" id="mnt-title" required placeholder="مثال: تغيير زيت المحرك والسيفون" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">التاريخ *</label>
+            <input type="date" id="mnt-date" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">قراءة العداد وقت الصيانة (كم) *</label>
+            <input type="number" id="mnt-odo" required min="0" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">التكلفة الإجمالية (ر.س) *</label>
+            <input type="number" id="mnt-cost" required min="0" step="0.01" placeholder="0.00" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">نوع القطع المستخدمة</label>
+            <select id="mnt-parts-type" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white">
+              <option value="أصلي (وكالة)">أصلي (وكالة)</option>
+              <option value="تجاري / بديل">تجاري / بديل</option>
+              <option value="شغل يد فقط">شغل يد فقط</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">اسم الورشة / المركز</label>
+            <input type="text" id="mnt-shop" placeholder="مثال: مركز العضيب، الوكالة" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">رابط موقع الورشة (Google Maps)</label>
+            <input type="url" id="mnt-map" placeholder="https://maps.google.com/..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs text-left" dir="ltr" />
+          </div>
+        </div>
+
+        <!-- تصفير مؤشر استهلاكي مرتبط -->
+        <div class="bg-amber-50/70 p-3 rounded-2xl border border-amber-200">
+          <label class="block text-xs font-bold text-amber-900 mb-1">تحديث عداد قطعة استهلاكية تلقائياً (اختياري)</label>
+          <select id="mnt-reset-consumable" class="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 text-xs">
+            <option value="">-- لا تقم بتصفير أي مؤشر --</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">تفاصيل إضافية وملاحظات</label>
+          <textarea id="mnt-notes" rows="2" placeholder="رقم القطعة، اسم الفني، الضمان..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">إرفاق صورة الفاتورة (اختياري)</label>
+          <input type="file" id="mnt-receipt" accept="image/*" capture="environment" onchange="handleImageUpload(this, 'mnt-receipt-preview')" class="text-xs text-slate-600" />
+          <img id="mnt-receipt-preview" class="hidden w-full h-28 object-cover rounded-xl border border-slate-200 mt-2" />
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-maintenance')" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">إلغاء</button>
+          <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2 rounded-xl text-xs font-extrabold shadow">حفظ الصيانة</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. نافذة تحديث العداد السريع -->
+  <div id="modal-odometer" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl">
+      <h3 class="text-base font-extrabold text-slate-900 mb-1">تحديث قراءة العداد</h3>
+      <p class="text-xs text-slate-500 mb-4">سيتم إعادة حساب العمر المتبقي للزيوت والفلاتر فوراً.</p>
+      <form onsubmit="updateOdometer(event)" class="space-y-4">
+        <input type="number" id="new-odo-value" required min="0" class="w-full border-2 border-amber-400 rounded-2xl px-4 py-3 text-xl font-extrabold font-mono text-center focus:outline-none" />
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-odometer')" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600">إلغاء</button>
+          <button type="submit" class="bg-slate-900 text-white px-5 py-2 rounded-xl text-xs font-bold">تحديث</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. نافذة إضافة بند استهلاكي مخصص -->
+  <div id="modal-consumable" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+        <h3 class="text-base font-extrabold text-slate-900">إضافة مؤشر قطعة استهلاكية</h3>
+        <button onclick="closeModal('modal-consumable')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="saveCustomConsumable(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">اسم القطعة / الزيت *</label>
+          <input type="text" id="cons-name" required placeholder="مثال: زيت الدفرنس الخلفي، فلتر المكيف" class="w-full border border-slate-300 rounded-xl px-3 py-2" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">العمر الافتراضي (كم) *</label>
+            <input type="number" id="cons-interval-km" required min="500" value="10000" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-mono" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">أو العمر الزمني (أشهر)</label>
+            <input type="number" id="cons-interval-months" min="1" max="60" value="6" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-mono" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">عداد آخر تغيير (كم) *</label>
+            <input type="number" id="cons-last-km" required min="0" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-mono" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">تاريخ آخر تغيير *</label>
+            <input type="date" id="cons-last-date" required class="w-full border border-slate-300 rounded-xl px-3 py-2" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" onclick="closeModal('modal-consumable')" class="px-4 py-2 rounded-xl font-bold text-slate-600">إلغاء</button>
+          <button type="submit" class="bg-slate-900 text-white px-5 py-2 rounded-xl font-bold">إضافة المؤشر</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 5. نافذة النسخ الاحتياطي والاستعادة -->
+  <div id="modal-backup" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+          <i data-lucide="database-backup" class="w-5 h-5 text-amber-500"></i>
+          النسخ الاحتياطي ونقل البيانات
+        </h3>
+        <button onclick="closeModal('modal-backup')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        بياناتك محفوظة محلياً داخل هذا المتصفح. يمكنك تصدير نسخة احتياطية شاملة (بصيغة JSON) للاحتفاظ بها أو نقلها إلى جهاز آخر.
+      </p>
+      <div class="space-y-2.5 pt-2">
+        <button onclick="exportBackup()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 px-4 rounded-xl text-xs flex items-center justify-center gap-2 transition">
+          <i data-lucide="download" class="w-4 h-4 text-amber-400"></i>
+          تصدير كافة البيانات والصور (تحميل ملف)
+        </button>
+
+        <label class="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-3 px-4 rounded-xl text-xs flex items-center justify-center gap-2 cursor-pointer transition">
+          <i data-lucide="upload" class="w-4 h-4 text-emerald-600"></i>
+          استعادة البيانات من ملف نسخة احتياطية
+          <input type="file" accept=".json" onchange="importBackup(event)" class="hidden" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. نافذة معاينة الصور (بطاقة الباب / الفواتير) -->
+  <div id="modal-image" onclick="closeModal('modal-image')" class="fixed inset-0 bg-slate-950/85 z-50 hidden items-center justify-center p-4">
+    <div class="max-w-2xl w-full text-center space-y-3" onclick="event.stopPropagation()">
+      <img id="preview-full-img" class="max-h-[80vh] mx-auto rounded-2xl shadow-2xl border border-slate-700" />
+      <button onclick="closeModal('modal-image')" class="bg-white text-slate-900 font-bold px-6 py-2 rounded-full text-xs">إغلاق الصورة</button>
+    </div>
+  </div>
+
+  <!-- ================= البرمجة وقاعدة البيانات IndexedDB ================= -->
+  <script>
+    const DB_NAME = 'CarCareDB_v1';
+    const DB_VERSION = 1;
+    let db = null;
+    let appState = {
+      cars: [],
+      maintenance: [],
+      selectedCarId: null
+    };
+
+    // تهيئة IndexedDB
+    function initDB() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+        request.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains('cars')) {
+            database.createObjectStore('cars', { keyPath: 'id' });
+          }
+          if (!database.objectStoreNames.contains('maintenance')) {
+            database.createObjectStore('maintenance', { keyPath: 'id' });
+          }
+        };
+        request.onsuccess = (e) => {
+          db = e.target.result;
+          resolve(db);
+        };
+        request.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function dbGetAll(storeName) {
+      return new Promise((resolve) => {
+        const tx = db.transaction(storeName, 'readonly');
+        const req = tx.objectStore(storeName).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+      });
+    }
+
+    function dbPut(storeName, item) {
+      return new Promise((resolve) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).put(item);
+        tx.oncomplete = () => resolve();
+      });
+    }
+
+    function dbDelete(storeName, id) {
+      return new Promise((resolve) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).delete(id);
+        tx.oncomplete = () => resolve();
+      });
+    }
+
+    // تحميل البيانات عند بدء التطبيق
+    async function loadAppData() {
+      await initDB();
+      appState.cars = await dbGetAll('cars');
+      appState.maintenance = await dbGetAll('maintenance');
+
+      const savedSelected = localStorage.getItem('carcare_selected_car');
+      if (savedSelected && appState.cars.some(c => c.id === savedSelected)) {
+        appState.selectedCarId = savedSelected;
+      } else if (appState.cars.length > 0) {
+        appState.selectedCarId = appState.cars[0].id;
+      } else {
+        appState.selectedCarId = null;
+      }
+
+      renderAll();
+    }
+
+    // استخراج بيانات السيارة من رقم الهيكل (VIN) عبر NHTSA API
+    async function decodeVIN() {
+      const vinInput = document.getElementById('car-vin').value.trim().toUpperCase();
+      const statusEl = document.getElementById('vin-status');
+      const btn = document.getElementById('btn-decode-vin');
+
+      if (vinInput.length < 11) {
+        statusEl.textContent = 'يرجى إدخال رقم هيكل صحيح (17 خانة).';
+        statusEl.className = 'text-[11px] text-red-600 block';
+        return;
+      }
+
+      btn.disabled = true;
+      statusEl.textContent = 'جاري الاتصال بقاعدة بيانات الهيكل...';
+      statusEl.className = 'text-[11px] text-blue-600 block';
+
+      try {
+        const res = await fetch(`https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/${vinInput}?format=json`);
+        const data = await res.json();
+        const info = data.Results && data.Results[0];
+
+        if (info && info.Make) {
+          document.getElementById('car-make').value = info.Make || '';
+          document.getElementById('car-model').value = info.Model || '';
+          document.getElementById('car-year').value = info.ModelYear || '';
+          if (!document.getElementById('car-nickname').value) {
+            document.getElementById('car-nickname').value = `${info.Make} ${info.Model || ''}`.trim();
+          }
+          statusEl.textContent = `تم التعرف بنجاح: ${info.Make} ${info.Model || ''} (${info.ModelYear || ''})`;
+          statusEl.className = 'text-[11px] text-emerald-600 font-bold block';
+        } else {
+          statusEl.textContent = 'لم يتم العثور على تفاصيل كاملة لهذا الرقم، يمكنك إدخالها يدوياً.';
+          statusEl.className = 'text-[11px] text-amber-600 block';
+        }
+      } catch (err) {
+        statusEl.textContent = 'تعذر الاتصال بالخدمة حالياً، تأكد من الإنترنت أو أدخل البيانات يدوياً.';
+        statusEl.className = 'text-[11px] text-red-600 block';
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // ضغط الصور قبل حفظها في IndexedDB
+    function handleImageUpload(input, previewId) {
+      const file = input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxDim = 900;
+          let w = img.width, h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+            else { w = Math.round(w * maxDim / h); h = maxDim; }
+          }
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          const compressed = canvas.toDataURL('image/jpeg', 0.72);
+          const previewEl = document.getElementById(previewId);
+          previewEl.src = compressed;
+          previewEl.dataset.base64 = compressed;
+          previewEl.classList.remove('hidden');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // إنشاء المؤشرات الافتراضية لسيارة جديدة
+    function getDefaultConsumables(currentOdo) {
+      const today = new Date().toISOString().split('T')[0];
+      return [
+        { id: 'c_oil', name: 'زيت المحرك والفلتر', intervalKm: 5000, intervalMonths: 6, lastKm: currentOdo, lastDate: today },
+        { id: 'c_air', name: 'فلتر الهواء والمكيف', intervalKm: 20000, intervalMonths: 12, lastKm: currentOdo, lastDate: today },
+        { id: 'c_trans', name: 'زيت القير', intervalKm: 60000, intervalMonths: 36, lastKm: currentOdo, lastDate: today },
+        { id: 'c_brakes', name: 'فحمات الفرامل', intervalKm: 40000, intervalMonths: 24, lastKm: currentOdo, lastDate: today },
+        { id: 'c_tires', name: 'الإطارات', intervalKm: 60000, intervalMonths: 24, lastKm: currentOdo, lastDate: today },
+        { id: 'c_battery', name: 'البطارية', intervalKm: 50000, intervalMonths: 15, lastKm: currentOdo, lastDate: today }
+      ];
+    }
+
+    // حفظ سيارة (جديدة أو تعديل)
+    async function saveCar(e) {
+      e.preventDefault();
+      const existingId = document.getElementById('car-id').value;
+      const odo = Number(document.getElementById('car-odo-input').value);
+      const doorPreview = document.getElementById('car-door-preview');
+
+      let carObj;
+      if (existingId) {
+        const old = appState.cars.find(c => c.id === existingId);
+        carObj = {
+          ...old,
+          nickname: document.getElementById('car-nickname').value.trim(),
+          make: document.getElementById('car-make').value.trim(),
+          model: document.getElementById('car-model').value.trim(),
+          year: Number(document.getElementById('car-year').value),
+          plate: document.getElementById('car-plate-input').value.trim(),
+          vin: document.getElementById('car-vin').value.trim().toUpperCase(),
+          odometer: odo,
+          tireSpec: document.getElementById('car-tire-spec').value.trim(),
+          oilSpec: document.getElementById('car-oil-spec').value.trim(),
+          regDate: document.getElementById('car-reg-date').value,
+          insDate: document.getElementById('car-ins-date').value,
+          inspDate: document.getElementById('car-insp-date').value,
+          doorPhoto: doorPreview.dataset.base64 || old.doorPhoto || null
+        };
+      } else {
+        carObj = {
+          id: 'car_' + Date.now(),
+          nickname: document.getElementById('car-nickname').value.trim(),
+          make: document.getElementById('car-make').value.trim(),
+          model: document.getElementById('car-model').value.trim(),
+          year: Number(document.getElementById('car-year').value),
+          plate: document.getElementById('car-plate-input').value.trim(),
+          vin: document.getElementById('car-vin').value.trim().toUpperCase(),
+          odometer: odo,
+          tireSpec: document.getElementById('car-tire-spec').value.trim(),
+          oilSpec: document.getElementById('car-oil-spec').value.trim(),
+          regDate: document.getElementById('car-reg-date').value,
+          insDate: document.getElementById('car-ins-date').value,
+          inspDate: document.getElementById('car-insp-date').value,
+          doorPhoto: doorPreview.dataset.base64 || null,
+          consumables: getDefaultConsumables(odo)
+        };
+      }
+
+      await dbPut('cars', carObj);
+      if (!existingId) {
+        appState.cars.push(carObj);
+        appState.selectedCarId = carObj.id;
+      } else {
+        const idx = appState.cars.findIndex(c => c.id === existingId);
+        appState.cars[idx] = carObj;
+      }
+
+      localStorage.setItem('carcare_selected_car', appState.selectedCarId);
+      closeModal('modal-car');
+      renderAll();
+    }
+
+    // حذف السيارة الحالية
+    async function deleteCurrentCar() {
+      const car = getSelectedCar();
+      if (!car) return;
+      if (!confirm(`هل أنت متأكد من حذف سيارة "${car.nickname}" وكافة سجلات صيانتها؟`)) return;
+
+      await dbDelete('cars', car.id);
+      const relatedMnt = appState.maintenance.filter(m => m.carId === car.id);
+      for (const m of relatedMnt) {
+        await dbDelete('maintenance', m.id);
+      }
+
+      appState.cars = appState.cars.filter(c => c.id !== car.id);
+      appState.maintenance = appState.maintenance.filter(m => m.carId !== car.id);
+      appState.selectedCarId = appState.cars.length > 0 ? appState.cars[0].id : null;
+      renderAll();
+    }
+
+    // تحديث العداد السريع
+    async function updateOdometer(e) {
+      e.preventDefault();
+      const car = getSelectedCar();
+      if (!car) return;
+      const newVal = Number(document.getElementById('new-odo-value').value);
+      if (newVal < car.odometer && !confirm('القراءة الجديدة أقل من القراءة السابقة، هل تريد المتابعة؟')) return;
+
+      car.odometer = newVal;
+      await dbPut('cars', car);
+      closeModal('modal-odometer');
+      renderAll();
+    }
+
+    // حفظ صيانة جديدة
+    async function saveMaintenance(e) {
+      e.preventDefault();
+      const car = getSelectedCar();
+      if (!car) return;
+
+      const mntOdo = Number(document.getElementById('mnt-odo').value);
+      const mntDate = document.getElementById('mnt-date').value;
+      const receiptPreview = document.getElementById('mnt-receipt-preview');
+
+      const record = {
+        id: 'mnt_' + Date.now(),
+        carId: car.id,
+        category: document.getElementById('mnt-category').value,
+        title: document.getElementById('mnt-title').value.trim(),
+        date: mntDate,
+        odometer: mntOdo,
+        cost: Number(document.getElementById('mnt-cost').value),
+        partsType: document.getElementById('mnt-parts-type').value,
+        shop: document.getElementById('mnt-shop').value.trim(),
+        mapUrl: document.getElementById('mnt-map').value.trim(),
+        notes: document.getElementById('mnt-notes').value.trim(),
+        receiptPhoto: receiptPreview.dataset.base64 || null
+      };
+
+      await dbPut('maintenance', record);
+      appState.maintenance.push(record);
+
+      // تحديث عداد السيارة إذا كان عداد الصيانة أعلى
+      if (mntOdo > car.odometer) {
+        car.odometer = mntOdo;
+      }
+
+      // تصفير المؤشر الاستهلاكي المرتبط إن وجد
+      const consId = document.getElementById('mnt-reset-consumable').value;
+      if (consId && car.consumables) {
+        const cons = car.consumables.find(c => c.id === consId);
+        if (cons) {
+          cons.lastKm = mntOdo;
+          cons.lastDate = mntDate;
+        }
+      }
+
+      await dbPut('cars', car);
+      closeModal('modal-maintenance');
+      renderAll();
+    }
+
+    // حذف سجل صيانة
+    async function deleteMaintenance(id) {
+      if (!confirm('حذف سجل الصيانة هذا؟')) return;
+      await dbDelete('maintenance', id);
+      appState.maintenance = appState.maintenance.filter(m => m.id !== id);
+      renderAll();
+    }
+
+    // إضافة مؤشر استهلاكي مخصص
+    async function saveCustomConsumable(e) {
+      e.preventDefault();
+      const car = getSelectedCar();
+      if (!car) return;
+
+      car.consumables = car.consumables || [];
+      car.consumables.push({
+        id: 'c_' + Date.now(),
+        name: document.getElementById('cons-name').value.trim(),
+        intervalKm: Number(document.getElementById('cons-interval-km').value),
+        intervalMonths: Number(document.getElementById('cons-interval-months').value) || 12,
+        lastKm: Number(document.getElementById('cons-last-km').value),
+        lastDate: document.getElementById('cons-last-date').value
+      });
+
+      await dbPut('cars', car);
+      closeModal('modal-consumable');
+      renderAll();
+    }
+
+    // حذف مؤشر استهلاكي
+    async function deleteConsumable(consId) {
+      const car = getSelectedCar();
+      if (!car || !confirm('حذف هذا المؤشر الاستهلاكي؟')) return;
+      car.consumables = car.consumables.filter(c => c.id !== consId);
+      await dbPut('cars', car);
+      renderAll();
+    }
+
+    // حساب حالة المؤشر الاستهلاكي
+    function evaluateConsumable(cons, currentOdo) {
+      const kmUsed = Math.max(0, currentOdo - cons.lastKm);
+      const kmRemaining = cons.intervalKm - kmUsed;
+      const pctKm = Math.min(100, Math.round((kmUsed / cons.intervalKm) * 100));
+
+      let status = 'good'; // good, warn, danger
+      if (pctKm >= 100) status = 'danger';
+      else if (pctKm >= 80) status = 'warn';
+
+      return { kmUsed, kmRemaining, pctKm, status };
+    }
+
+    // تنسيق حالة الوثائق
+    function formatDocDate(dateStr) {
+      if (!dateStr) return '<span class="text-slate-400">غير محدد</span>';
+      const target = new Date(dateStr);
+      const today = new Date();
+      const diffDays = Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+
+      if (diffDays < 0) return `<span class="text-red-600 font-extrabold">${dateStr} (منتهي)</span>`;
+      if (diffDays <= 30) return `<span class="text-amber-600 font-extrabold">${dateStr} (باقي ${diffDays} يوم)</span>`;
+      return `<span class="text-emerald-700">${dateStr}</span>`;
+    }
+
+    function getSelectedCar() {
+      return appState.cars.find(c => c.id === appState.selectedCarId) || null;
+    }
+
+    function selectCar(id) {
+      appState.selectedCarId = id;
+      localStorage.setItem('carcare_selected_car', id);
+      renderAll();
+    }
+
+    // تحديث الواجهة بالكامل
+    function renderAll() {
+      // الإحصائيات العامة
+      document.getElementById('stat-cars').textContent = appState.cars.length;
+      document.getElementById('stat-records').textContent = appState.maintenance.length;
+      const totalCost = appState.maintenance.reduce((sum, m) => sum + (Number(m.cost) || 0), 0);
+      document.getElementById('stat-cost').innerHTML = `${totalCost.toLocaleString('en-US')} <span class="text-xs font-normal text-slate-500">ر.س</span>`;
+
+      let alertCount = 0;
+      appState.cars.forEach(c => {
+        (c.consumables || []).forEach(cons => {
+          if (evaluateConsumable(cons, c.odometer).status !== 'good') alertCount++;
+        });
+      });
+      document.getElementById('stat-alerts').textContent = alertCount;
+
+      // تبويبات السيارات
+      const tabsEl = document.getElementById('cars-tabs');
+      tabsEl.innerHTML = appState.cars.map(c => {
+        const active = c.id === appState.selectedCarId;
+        return `
+          <button onclick="selectCar('${c.id}')" class="shrink-0 px-4 py-2.5 rounded-2xl border text-right transition flex items-center gap-3 ${
+            active
+              ? 'bg-slate-900 text-white border-slate-900 shadow-md'
+              : 'bg-white text-slate-700 border-slate-200 hover:border-amber-400'
+          }">
+            <div class="w-8 h-8 rounded-xl flex items-center justify-center ${active ? 'bg-amber-500 text-slate-950' : 'bg-slate-100 text-slate-600'}">
+              <i data-lucide="car" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <div class="text-xs font-extrabold">${c.nickname}</div>
+              <div class="text-[10px] ${active ? 'text-slate-300' : 'text-slate-400'}">${c.make} ${c.model} • ${c.year}</div>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      const car = getSelectedCar();
+      if (!car) {
+        document.getElementById('empty-state').classList.remove('hidden');
+        document.getElementById('car-dashboard').classList.add('hidden');
+        lucide.createIcons();
+        return;
+      }
+
+      document.getElementById('empty-state').classList.add('hidden');
+      document.getElementById('car-dashboard').classList.remove('hidden');
+
+      // بيانات السيارة
+      document.getElementById('car-title').textContent = car.nickname;
+      document.getElementById('car-subtitle').textContent = `${car.make} ${car.model} - موديل ${car.year}` + (car.oilSpec ? ` • الزيت: ${car.oilSpec}` : '');
+      document.getElementById('car-plate').textContent = car.plate || 'بدون لوحة';
+      document.getElementById('car-odometer').textContent = Number(car.odometer).toLocaleString('en-US');
+
+      const vinEl = document.getElementById('car-vin-display');
+      if (car.vin) { vinEl.textContent = `VIN: ${car.vin}`; vinEl.classList.remove('hidden'); }
+      else vinEl.classList.add('hidden');
+
+      const tireEl = document.getElementById('car-tire-display');
+      if (car.tireSpec) { tireEl.textContent = `الإطارات: ${car.tireSpec}`; tireEl.classList.remove('hidden'); }
+      else tireEl.classList.add('hidden');
+
+      const doorBtn = document.getElementById('btn-view-door-sticker');
+      if (car.doorPhoto) doorBtn.classList.remove('hidden');
+      else doorBtn.classList.add('hidden');
+
+      document.getElementById('doc-reg').innerHTML = formatDocDate(car.regDate);
+      document.getElementById('doc-ins').innerHTML = formatDocDate(car.insDate);
+      document.getElementById('doc-insp').innerHTML = formatDocDate(car.inspDate);
+
+      // مؤشرات الاستهلاك
+      const consGrid = document.getElementById('consumables-grid');
+      consGrid.innerHTML = (car.consumables || []).map(cons => {
+        const evalData = evaluateConsumable(cons, car.odometer);
+        const barColor = evalData.status === 'danger' ? 'bg-red-500' : evalData.status === 'warn' ? 'bg-amber-500' : 'bg-emerald-500';
+        const badgeText = evalData.kmRemaining <= 0
+          ? `متجاوز بـ ${Math.abs(evalData.kmRemaining).toLocaleString('en-US')} كم`
+          : `متبقي ${evalData.kmRemaining.toLocaleString('en-US')} كم`;
+        const badgeColor = evalData.status === 'danger' ? 'text-red-600 bg-red-50' : evalData.status === 'warn' ? 'text-amber-700 bg-amber-50' : 'text-emerald-700 bg-emerald-50';
+
+        return `
+          <div class="p-3.5 rounded-2xl border border-slate-200/80 bg-slate-50/50 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-slate-800">${cons.name}</span>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-md ${badgeColor}">${badgeText}</span>
+                <button onclick="deleteConsumable('${cons.id}')" class="text-slate-400 hover:text-red-500 p-0.5" title="حذف المؤشر">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+            <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+              <div class="${barColor} h-full rounded-full transition-all" style="width: ${evalData.pctKm}%"></div>
+            </div>
+            <div class="flex justify-between text-[10px] text-slate-500">
+              <span>آخر تغيير: ${Number(cons.lastKm).toLocaleString('en-US')} كم (${cons.lastDate})</span>
+              <span>كل ${Number(cons.intervalKm).toLocaleString('en-US')} كم</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      renderMaintenanceList();
+      lucide.createIcons();
+    }
+
+    // عرض قائمة الصيانات
+    function renderMaintenanceList() {
+      const car = getSelectedCar();
+      if (!car) return;
+      const filterCat = document.getElementById('filter-category').value;
+
+      const records = appState.maintenance
+        .filter(m => m.carId === car.id && (filterCat === 'all' || m.category === filterCat))
+        .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+      const listEl = document.getElementById('maintenance-list');
+      if (records.length === 0) {
+        listEl.innerHTML = `<div class="text-center py-8 text-xs text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200">لا توجد سجلات صيانة مطابقة بعد.</div>`;
+        lucide.createIcons();
+        return;
+      }
+
+      listEl.innerHTML = records.map(r => `
+        <div class="p-4 rounded-2xl border border-slate-200 hover:border-slate-300 transition bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="bg-slate-900 text-amber-400 text-[10px] font-bold px-2 py-0.5 rounded-md">${r.category}</span>
+              <h4 class="text-sm font-extrabold text-slate-900">${r.title}</h4>
+              <span class="text-[11px] text-slate-500 bg-slate-100 px-2 py-0.5 rounded">${r.partsType || ''}</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-xs text-slate-500">
+              <span class="flex items-center gap-1"><i data-lucide="calendar" class="w-3.5 h-3.5"></i> ${r.date}</span>
+              <span class="flex items-center gap-1 font-mono"><i data-lucide="gauge" class="w-3.5 h-3.5"></i> ${Number(r.odometer).toLocaleString('en-US')} كم</span>
+              ${r.shop ? `<span class="flex items-center gap-1"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-600"></i> ${r.shop}</span>` : ''}
+              ${r.mapUrl ? `<a href="${r.mapUrl}" target="_blank" class="text-blue-600 hover:underline flex items-center gap-0.5">الموقع <i data-lucide="external-link" class="w-3 h-3"></i></a>` : ''}
+            </div>
+            ${r.notes ? `<p class="text-xs text-slate-600 pt-1">${r.notes}</p>` : ''}
+          </div>
+
+          <div class="flex items-center justify-between sm:justify-end gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+            <div class="text-left">
+              <span class="block text-sm font-extrabold text-emerald-700">${Number(r.cost).toLocaleString('en-US')} ر.س</span>
+            </div>
+            <div class="flex items-center gap-1">
+              ${r.receiptPhoto ? `
+                <button onclick="showFullImage('${r.id}', 'receipt')" class="p-2 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-100" title="عرض الفاتورة">
+                  <i data-lucide="receipt" class="w-4 h-4"></i>
+                </button>` : ''}
+              <button onclick="deleteMaintenance('${r.id}')" class="p-2 rounded-xl bg-red-50 text-red-500 hover:bg-red-100" title="حذف">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      lucide.createIcons();
+    }
+
+    // التحكم بالنوافذ المنبثقة
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function openCarModal() {
+      document.getElementById('form-car').reset();
+      document.getElementById('car-id').value = '';
+      document.getElementById('modal-car-title').textContent = 'إضافة سيارة جديدة';
+      document.getElementById('vin-status').classList.add('hidden');
+      const prev = document.getElementById('car-door-preview');
+      prev.classList.add('hidden');
+      prev.dataset.base64 = '';
+      openModal('modal-car');
+    }
+
+    function editCurrentCar() {
+      const car = getSelectedCar();
+      if (!car) return;
+      document.getElementById('modal-car-title').textContent = 'تعديل بيانات السيارة';
+      document.getElementById('car-id').value = car.id;
+      document.getElementById('car-nickname').value = car.nickname;
+      document.getElementById('car-make').value = car.make;
+      document.getElementById('car-model').value = car.model;
+      document.getElementById('car-year').value = car.year;
+      document.getElementById('car-plate-input').value = car.plate || '';
+      document.getElementById('car-vin').value = car.vin || '';
+      document.getElementById('car-odo-input').value = car.odometer;
+      document.getElementById('car-tire-spec').value = car.tireSpec || '';
+      document.getElementById('car-oil-spec').value = car.oilSpec || '';
+      document.getElementById('car-reg-date').value = car.regDate || '';
+      document.getElementById('car-ins-date').value = car.insDate || '';
+      document.getElementById('car-insp-date').value = car.inspDate || '';
+
+      const prev = document.getElementById('car-door-preview');
+      if (car.doorPhoto) {
+        prev.src = car.doorPhoto;
+        prev.dataset.base64 = car.doorPhoto;
+        prev.classList.remove('hidden');
+      } else {
+        prev.classList.add('hidden');
+        prev.dataset.base64 = '';
+      }
+      openModal('modal-car');
+    }
+
+    function openOdometerModal() {
+      const car = getSelectedCar();
+      if (!car) return;
+      document.getElementById('new-odo-value').value = car.odometer;
+      openModal('modal-odometer');
+    }
+
+    function openMaintenanceModal() {
+      const car = getSelectedCar();
+      if (!car) return;
+      document.getElementById('form-maintenance').reset();
+      document.getElementById('mnt-date').value = new Date().toISOString().split('T')[0];
+      document.getElementById('mnt-odo').value = car.odometer;
+
+      const prev = document.getElementById('mnt-receipt-preview');
+      prev.classList.add('hidden');
+      prev.dataset.base64 = '';
+
+      const sel = document.getElementById('mnt-reset-consumable');
+      sel.innerHTML = '<option value="">-- لا تقم بتصفير أي مؤشر --</option>' +
+        (car.consumables || []).map(c => `<option value="${c.id}">تصفير مؤشر: ${c.name}</option>`).join('');
+
+      openModal('modal-maintenance');
+    }
+
+    function openConsumableModal() {
+      const car = getSelectedCar();
+      if (!car) return;
+      document.getElementById('cons-last-km').value = car.odometer;
+      document.getElementById('cons-last-date').value = new Date().toISOString().split('T')[0];
+      openModal('modal-consumable');
+    }
+
+    function openBackupModal() {
+      openModal('modal-backup');
+    }
+
+    function viewDoorSticker() {
+      const car = getSelectedCar();
+      if (!car || !car.doorPhoto) return;
+      document.getElementById('preview-full-img').src = car.doorPhoto;
+      openModal('modal-image');
+    }
+
+    function showFullImage(id, type) {
+      if (type === 'receipt') {
+        const rec = appState.maintenance.find(m => m.id === id);
+        if (rec && rec.receiptPhoto) {
+          document.getElementById('preview-full-img').src = rec.receiptPhoto;
+          openModal('modal-image');
+        }
+      }
+    }
+
+    // تصدير واستيراد النسخ الاحتياطية
+    function exportBackup() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        app: 'CarCare',
+        cars: appState.cars,
+        maintenance: appState.maintenance
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `CarCare_Backup_${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function importBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (!Array.isArray(data.cars) || !Array.isArray(data.maintenance)) {
+            alert('ملف النسخة الاحتياطية غير صالح.');
+            return;
+          }
+          for (const c of data.cars) await dbPut('cars', c);
+          for (const m of data.maintenance) await dbPut('maintenance', m);
+          await loadAppData();
+          closeModal('modal-backup');
+          alert('تمت استعادة البيانات بنجاح!');
+        } catch {
+          alert('حدث خطأ أثناء قراءة الملف.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // طباعة تقرير PDF للسيارة
+    function printCarReport() {
+      const car = getSelectedCar();
+      if (!car) return;
+      const records = appState.maintenance
+        .filter(m => m.carId === car.id)
+        .sort((a, b) => new Date(b.date) - new Date(a.date));
+      const total = records.reduce((s, r) => s + (Number(r.cost) || 0), 0);
+
+      const printArea = document.getElementById('print-area');
+      printArea.classList.remove('hidden');
+      printArea.innerHTML = `
+        <div dir="rtl" style="font-family: 'Cairo', sans-serif; color: #0f172a;">
+          <div style="border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <h1 style="font-size: 22px; font-weight: 800; margin: 0;">تقرير سجل صيانة المركبة - كار كير</h1>
+              <p style="font-size: 12px; color: #64748b; margin: 4px 0 0;">تاريخ التقرير: ${new Date().toLocaleDateString('ar-SA')}</p>
+            </div>
+            <div style="text-align: left;">
+              <strong style="font-size: 16px;">${car.nickname}</strong><br/>
+              <span style="font-size: 12px;">${car.make} ${car.model} (${car.year})</span>
+            </div>
+          </div>
+
+          <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 12px;">
+            <tr>
+              <td style="border: 1px solid #cbd5e1; padding: 8px;"><strong>رقم اللوحة:</strong> ${car.plate || '—'}</td>
+              <td style="border: 1px solid #cbd5e1; padding: 8px;"><strong>رقم الهيكل (VIN):</strong> ${car.vin || '—'}</td>
+              <td style="border: 1px solid #cbd5e1; padding: 8px;"><strong>قراءة العداد:</strong> ${Number(car.odometer).toLocaleString('en-US')} كم</td>
+            </tr>
+          </table>
+
+          <h3 style="font-size: 15px; margin-bottom: 10px;">سجل الصيانات (${records.length} عملية — الإجمالي: ${total.toLocaleString('en-US')} ر.س)</h3>
+          <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+            <thead>
+              <tr style="background: #f1f5f9;">
+                <th style="border: 1px solid #cbd5e1; padding: 8px; text-align: right;">التاريخ</th>
+                <th style="border: 1px solid #cbd5e1; padding: 8px; text-align: right;">التصنيف</th>
+                <th style="border: 1px solid #cbd5e1; padding: 8px; text-align: right;">البيان</th>
+                <th style="border: 1px solid #cbd5e1; padding: 8px; text-align: right;">العداد</th>
+                <th style="border: 1px solid #cbd5e1; padding: 8px; text-align: right;">الورشة</th>
+                <th style="border: 1px solid #cbd5e1; padding: 8px; text-align: right;">التكلفة</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${records.map(r => `
+                <tr>
+                  <td style="border: 1px solid #cbd5e1; padding: 7px;">${r.date}</td>
+                  <td style="border: 1px solid #cbd5e1; padding: 7px;">${r.category}</td>
+                  <td style="border: 1px solid #cbd5e1; padding: 7px;">${r.title}</td>
+                  <td style="border: 1px solid #cbd5e1; padding: 7px;">${Number(r.odometer).toLocaleString('en-US')} كم</td>
+                  <td style="border: 1px solid #cbd5e1; padding: 7px;">${r.shop || '—'}</td>
+                  <td style="border: 1px solid #cbd5e1; padding: 7px;">${Number(r.cost).toLocaleString('en-US')} ر.س</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      window.print();
+      setTimeout(() => printArea.classList.add('hidden'), 500);
+    }
+
+    // تشغيل التطبيق
+    window.addEventListener('DOMContentLoaded', loadAppData);
+  </script>
+</body>
+</html>
